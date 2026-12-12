@@ -1,8 +1,6 @@
 # markdo
 
-Markdown for documents anyone can write and everyone reads: rendered as HTML
-that's safe to put in a page, and a live-preview (Obsidian-style) Markdown
-editor for web pages, driven from Rust compiled to wasm.
+A Rust crate for rendering sanitized HTML from Markdown, with a live-preview (Obsidian-style) CodeMirror 6 editor driven from Rust/WASM.
 
 ```rust
 let html = markdo::to_html("# Plan\n\n- [x] **ship** it <script>");
@@ -10,28 +8,14 @@ assert!(html.contains("<h1>Plan</h1>"));
 assert!(html.contains("&lt;script&gt;"));
 ```
 
-## What it does
+## Overview
 
-- **Safe HTML.** Raw HTML shows as text (except `<br>`). Links keep their
-  address only when it's relative or `http`, `https` or `mailto`. Pictures
-  load only over `https`. Equations' MathML is rebuilt from an allow-list.
-- **GitHub-flavoured extras.** Tables (with checkbox cells and column widths
-  read from the `---` row), strikethrough, task lists, and equations
-  (`$…$`, `$$…$$`) as MathML.
-- **Options**, on the `Renderer` builder: heading ids for a table of contents,
-  `[[wiki links]]`, hard line breaks, bare addresses as links, and alt text
-  cut down to a picture's file name.
-- **Your application's own links.** A `Resolver` claims addresses such as
-  `app:page/42` and says how they show: a link with the target's title,
-  unavailable, or still loading. Claimed addresses never reach the HTML. A
-  claimed picture on a line of its own can become an embed, which you put in
-  with `split_embeds`.
-- **Tables as grids.** `table` reads a table's Markdown into rows, applies an
-  editor grid's changes to it (sort, add or move rows and columns, checkbox
-  columns), and writes it back.
-- **A first view for the editor.** `Renderer::prerender` renders a document
-  the way the editor draws it, so a server can send it before the editor's
-  script loads.
+- **Sanitized HTML output.** Raw HTML is escaped (except `<br>`). Link URLs are restricted to relative paths, `http`, `https`, and `mailto`. Images only load over `https` unless explicitly allowed by a `Resolver`. MathML output is reconstructed from an element/attribute allow-list.
+- **GFM and math.** Supports tables (including `[ ]`/`[x]` checkbox cells and column widths encoded in the separator row), strikethrough, task lists, and LaTeX math (`$…$`, `$$…$$`) rendered to MathML.
+- **Configurable `Renderer`.** Opt-in builder flags for heading IDs (with `headings()` for TOC extraction), `[[wiki links]]`, hard line breaks, bare-URL autolinking, and trimming image alt text down to the filename.
+- **Custom link and embed resolution.** Implement `Resolver` to intercept application-specific URL schemes (e.g. `app:page/42`) and render them as resolved links, unavailable placeholders, or loading states without exposing the raw URL in HTML. Standalone resolved images can be emitted as embed markers and split out via `split_embeds`.
+- **Table manipulation.** The `table` module parses Markdown tables into structured grids, applies editor operations (sorting, inserting/moving rows and columns, checkbox columns), and serializes them back to Markdown.
+- **SSR prerendering.** `Renderer::prerender` outputs HTML matching the editor's layout so servers can render documents before the JS bundle loads.
 
 ```rust
 use markdo::{Renderer, Resolved, Resolver};
@@ -41,7 +25,10 @@ struct Notes;
 impl Resolver for Notes {
     fn resolve(&self, url: &str) -> Option<Resolved> {
         let id = url.strip_prefix("note:")?;
-        Some(Resolved::Link { href: format!("/notes/{id}"), title: format!("Note {id}") })
+        Some(Resolved::Link {
+            href: format!("/notes/{id}"),
+            title: format!("Note {id}"),
+        })
     }
 }
 
@@ -49,87 +36,54 @@ let html = Renderer::new().resolver(&Notes).autolink(true).to_html("See [](note:
 assert!(html.contains(r#"<a class="md-resolved" href="/notes/7">Note 7</a>"#));
 ```
 
-- **The editor.** A live-preview Markdown editor (CodeMirror 6, Obsidian
-  style): the text stays Markdown, shown styled as it's typed, its marks
-  hidden except where the cursor is. Tables are grids, equations are set
-  by KaTeX, code is highlighted and Mermaid diagrams are drawn. It has `/`
-  commands, emoji after `:`, formatting on right-click and shortcuts, and
-  menus your application fills itself (things to link to, templates). It's
-  driven from Rust compiled to wasm (`editor::Bundle`), and its script calls
-  back into that Rust in the same frame to render your links and change
-  tables.
-
-## Features
-
-- `mathml` (default): equations as MathML. Without it they stay LaTeX in a
-  `span.md-math` for a script such as KaTeX to typeset, and a wasm build is
-  about a third the size.
-- `menus`: the editor's menus as plain Rust (`menu`): what `/`, `:` and
-  right-click list, and what choosing does to the text.
-- `editor`: the editor in a web page, mounted and worked from Rust compiled
-  to wasm (`editor`). Needs wasm-bindgen's `web` or `bundler` target.
-- `assets`: the editor's script, its chunks, KaTeX's fonts and `markdo.css`
-  compiled into the crate (`assets`), for a Rust server to serve.
+## Cargo features
 
 The crate compiles to `wasm32-unknown-unknown`.
 
-## The editor
+- `mathml` *(default)*: compiles LaTeX equations to MathML via `pulldown-latex`. Disabling it leaves raw LaTeX inside `span.md-math` for client-side rendering (e.g. KaTeX) and reduces the WASM binary to roughly a third of its size.
+- `menus`: pure-Rust definitions (`menu` module) for the editor's `/` slash commands, `:` emoji picker, and formatting menus.
+- `editor`: WASM bindings (`editor` module, implies `menus`) for mounting and controlling the browser editor. Requires wasm-bindgen's `web` or `bundler` target.
+- `assets`: embeds the built JS bundle, lazy-loaded chunks, KaTeX fonts, and `markdo.css` (`assets` module) so a Rust server can serve them directly.
 
-Serve markdo's assets (`crates/markdo/assets/`, or the `assets` feature's
-`markdo::assets::get` from your server) at an address of your choosing,
-then, in your wasm:
+## Editor
+
+The browser editor wraps CodeMirror 6 in live-preview mode: the document stays plain Markdown, with syntax markers hidden except around the cursor. It includes interactive table grids, KaTeX math rendering, syntax highlighting, Mermaid diagrams, `/` slash commands, `:` emoji completion, right-click formatting menus, keyboard shortcuts, and custom application-backed lookup menus (e.g. page links or templates). The JS layer calls synchronously back into Rust/WASM for custom link rendering, menu logic, and table edits.
+
+Serve the files in `crates/markdo/assets/` (or serve them from Rust via `markdo::assets::get` with the `assets` feature), then load and mount the bundle from WASM:
 
 ```rust,ignore
 use markdo::editor::{Bundle, Options};
 
 let bundle = Bundle::load("/markdo/").await?;
-bundle.preload(); // KaTeX, the diagram drawer, code languages
+bundle.preload(); // eagerly load KaTeX, Mermaid, and language grammars
 let editor = bundle.mount(
     &element,
     Options::new()
         .text(saved)
-        .resolver(MyLinks) // a markdo::Resolver
-        .lookups(MyMenus) // an editor::Lookups
+        .resolver(MyLinks) // implements markdo::Resolver
+        .lookups(MyMenus)  // implements editor::Lookups
         .on_change(|changes| send(changes)),
 );
 editor.handle().apply_changes(&theirs);
 ```
 
-- The text goes out as changes (`editor::Change`, UTF-16 offsets) a moment
-  after typing pauses, and comes in the same way, or whole with
-  `set_text`. Editing together, such as merging people's changes, is your
-  application's job. The editor draws other people's cursors
-  (`set_cursors`).
-- A server can send the document prerendered (`Renderer::prerender`) in the
-  element the editor mounts in. The editor then takes its place without
-  anything moving.
-- `markdo.css` styles the editor, its menus, and rendered Markdown in an
-  element with the class `md-doc`. The editor's script adds it to the page.
-  Theme it with the `--md-*` variables at its top. Their defaults follow
-  `color-scheme`.
-- `Bundle::watch_rendered` highlights code, draws diagrams and typesets
-  equations in rendered Markdown wherever it appears in the page.
+- **Syncing and collaboration.** Edits are emitted as debounced `editor::Change` batches (UTF-16 offsets) and applied back via `apply_changes` or replaced wholesale with `set_text`. Merging concurrent edits (CRDT/OT) is left to the host application; remote cursors can be rendered with `set_cursors`.
+- **SSR hydration.** If the mount container already holds HTML from `Renderer::prerender`, the editor mounts over it without layout shift.
+- **Styling.** `markdo.css` styles both the editor and rendered `.md-doc` containers, and is injected automatically by the editor bundle. Override the `--md-*` CSS custom properties at the top of the stylesheet to theme it; defaults follow `color-scheme`.
+- **Static rendered HTML.** Call `Bundle::watch_rendered` to apply syntax highlighting, Mermaid rendering, and KaTeX typesetting to static rendered Markdown on the page.
 
-`demo/` is a page that puts it all together: run `demo/build.sh serve` and
-open <http://localhost:8000>.
+See `demo/` for a complete example: run `demo/build.sh serve` and open <http://localhost:8000>.
 
-## Building the assets
+## Building assets
 
-The editor's JavaScript is in `js/src/`. It's bundled into
-`crates/markdo/assets/`, which is committed, so building the crate needs no
-Node:
+The editor frontend lives in `js/src/`. Compiled bundles are committed under `crates/markdo/assets/`, so Node is not required unless you modify the JS/CSS or dependencies:
 
-    cd js && npm ci && npm run build
+```sh
+cd js && npm ci && npm run build
+```
 
-Run that after changing `js/src/` or a package. It also writes
-`assets/manifest.rs` (the `assets` feature's list) and
-`assets/LICENSES.txt`. The script and the Rust must change together: the
-editor calls `editor.rs`, and `Renderer::prerender` must draw what the
-editor draws.
+This also regenerates `crates/markdo/assets/manifest.rs` (used by the `assets` feature) and `crates/markdo/assets/LICENSES.txt`. Keep the JS and Rust sides in sync when making changes: the bundle calls into `editor.rs`, and `Renderer::prerender` mirrors the editor's DOM structure.
 
 ## License
 
-Apache-2.0. The assets bundle third-party packages under their own
-licences: CodeMirror, Lezer, KaTeX, beautiful-mermaid and others (MIT),
-ELK (EPL-2.0) in the diagram drawer's chunk, and `entities`
-(BSD-2-Clause). See `crates/markdo/assets/LICENSES.txt`.
+Apache-2.0. The prebuilt assets bundle third-party JS packages under their own licenses: CodeMirror, Lezer, KaTeX, beautiful-mermaid, and others (MIT), ELK (EPL-2.0, in the Mermaid chunk), and `entities` (BSD-2-Clause). Full notices are in [crates/markdo/assets/LICENSES.txt](crates/markdo/assets/LICENSES.txt).
