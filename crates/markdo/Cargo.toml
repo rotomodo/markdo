@@ -1,0 +1,23 @@
+[package]
+name = "markdo"
+version = "0.1.0"
+description = "Safe Markdown to HTML, and the table and prerender logic of a live-preview Markdown editor"
+readme = "../../README.md"
+keywords = ["markdown", "commonmark", "html", "editor", "sanitize"]
+categories = ["text-processing", "web-programming"]
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[features]
+default = ["mathml"]
+# Equations as MathML. Without it they stay LaTeX in a `span.md-math`, for
+# a script such as KaTeX to typeset; the wasm is about a third the size.
+mathml = ["dep:pulldown-latex"]
+
+[dependencies]
+pulldown-cmark = { version = "0.13", default-features = false, features = ["html"] }
+pulldown-latex = { version = "0.8", optional = true }
+
+[lints]
+workspace = true

@@ -1,0 +1,19 @@
+[workspace]
+resolver = "3"
+members = ["crates/markdo"]
+
+[workspace.package]
+edition = "2024"
+# Matches the harness workspace; let-chains need 1.88.
+rust-version = "1.89"
+license = "Apache-2.0"
+
+[workspace.lints.rust]
+missing_docs = "warn"
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+# Its fix, `a..=b`, is a RangeInclusive, but the byte ranges here are
+# `Range<usize>` throughout (slicing, `Range` fields).
+range_plus_one = "allow"
