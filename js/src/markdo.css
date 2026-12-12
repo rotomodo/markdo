@@ -1,0 +1,432 @@
+/* markdo: the Markdown editor (`.markdo`, its CodeMirror view and the
+   document prerendered for it, `.md-prerender`), its menus (on the page
+   itself, `.md-float`), and rendered Markdown being read (`.md-doc`), sized
+   alike so nothing jumps between reading and writing.
+
+   Theme it with the variables below, set on `:root` or any element around
+   it. Their defaults follow the page's `color-scheme` (light or dark). */
+
+:where(:root) {
+  --md-text: light-dark(#1d2025, #e4e6eb);
+  --md-text-2: light-dark(#3f4550, #c3c8d1);
+  --md-muted: light-dark(#666e7a, #939aa6);
+  --md-placeholder: light-dark(#8f96a1, #6c7380);
+  --md-accent: light-dark(#2563c9, #6ea2f5);
+  --md-on-accent: light-dark(#fff, #0b1220);
+  --md-danger: light-dark(#c62f2f, #f07070);
+  --md-bg: light-dark(#fff, #121418);
+  --md-surface: light-dark(#fff, #1a1d22);
+  --md-layer: light-dark(#f4f5f7, #1d2026);
+  --md-layer-hover: light-dark(#eceef1, #262a31);
+  --md-border: light-dark(#dcdfe4, #2f343c);
+  --md-border-strong: light-dark(#bfc4cc, #474d57);
+  --md-shadow: 0 8px 24px light-dark(rgb(30 35 45 / 0.14), rgb(0 0 0 / 0.5));
+  --md-radius: 8px;
+  --md-radius-sm: 6px;
+  --md-radius-xs: 4px;
+  --md-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  /* The editor's text size; rendered Markdown's is the page's. */
+  --md-size: 0.9375rem;
+  /* Menus' stacking, over the page. */
+  --md-z-float: 1000;
+  /* Code's colours, in the editor and on pages being read. */
+  --md-code-keyword: light-dark(#a3329b, #d78ee0);
+  --md-code-string: light-dark(#2f7d32, #8fcf7e);
+  --md-code-comment: light-dark(#7a828e, #7f8794);
+  --md-code-number: light-dark(#b25a00, #e7a35f);
+  --md-code-function: light-dark(#2a5fbf, #7fb0f5);
+  --md-code-type: light-dark(#8a5a00, #e0c070);
+  --md-code-tag: light-dark(#1f7a6b, #6fd0bd);
+  --md-code-deleted: light-dark(#c62f2f, #f07070);
+}
+
+/* ------------------------------------------------------------- editor */
+
+.markdo { position: relative; }
+/* The editor while it lays itself out over the document prerendered for
+   it (editor.js `mountMarkdown`), out of sight. */
+.markdo > .md-taking-over { position: absolute; inset: 0 0 auto; visibility: hidden; pointer-events: none; }
+/* The prerendered document: CodeMirror's own layout and the editor's theme
+   (editor.js), which their scripts put in the page, written out. As little
+   weight as CodeMirror's own (`:where`), so the rules below win here as
+   they do there. */
+.markdo :where(.md-prerender) { position: relative; box-sizing: border-box; display: flex; flex-direction: column; color: var(--md-text); }
+.markdo :where(.md-prerender > .cm-scroller) { display: flex; align-items: flex-start; height: 100%; position: relative; z-index: 0; font-family: inherit; line-height: 1.6; overflow: visible; }
+.markdo :where(.md-prerender .cm-content) { margin: 0; flex-grow: 2; flex-shrink: 1; display: block; box-sizing: border-box; min-height: 160px; padding: 0; outline: none; white-space: pre-wrap; white-space: break-spaces; word-break: break-word; overflow-wrap: anywhere; }
+.markdo :where(.md-prerender .cm-line) { display: block; padding: 0; }
+/* Equations there are MathML, the editor's KaTeX: a block one's margins
+   brought near KaTeX's height. */
+.markdo :where(.md-prerender) math[display="block"] { margin-block: 3px; }
+
+.markdo .cm-editor { font-size: var(--md-size); }
+.markdo .cm-md-h { font-weight: 600; line-height: 1.3; letter-spacing: -0.015em; }
+.markdo .cm-md-h1 { font-size: 1.75rem; padding-top: 16px; padding-bottom: 4px; }
+.markdo .cm-md-h2 { font-size: 1.5rem; padding-top: 14px; padding-bottom: 4px; }
+.markdo .cm-md-h3 { font-size: 1.375rem; padding-top: 12px; padding-bottom: 2px; }
+.markdo .cm-md-h4 { font-size: 1.1rem; padding-top: 10px; }
+.markdo .cm-md-h5, .markdo .cm-md-h6 { font-size: 1rem; padding-top: 8px; }
+.markdo .cm-line:first-child.cm-md-h { padding-top: 0; }
+/* The selection, over the text instead of under it: CodeMirror draws it
+   behind the lines, where code blocks' backgrounds hid it. It's
+   see-through, and lets clicks through. */
+.markdo .cm-selectionLayer { z-index: 1 !important; pointer-events: none; }
+
+/* The marks while the cursor's in what they make. */
+.markdo .cm-md-mark { color: var(--md-placeholder); font-weight: 400; }
+.markdo .cm-md-em { font-style: italic; }
+.markdo .cm-md-strong { font-weight: 700; }
+.markdo .cm-md-strike { text-decoration: line-through; }
+.markdo .cm-md-code { padding: 1px 4px; border-radius: var(--md-radius-xs); background: var(--md-layer); font: 0.9em var(--md-mono); }
+.markdo .cm-md-link { color: var(--md-accent); text-decoration: underline; text-underline-offset: 2px; }
+.markdo .cm-md-url { color: var(--md-muted); }
+.markdo .cm-md-quote { padding-left: 14px; border-left: 3px solid var(--md-border-strong); color: var(--md-text-2); }
+.markdo .cm-md-listmark { color: var(--md-muted); }
+/* A list item's wrapped rows, under its text: --hang is what's before the
+   text, measured (editor.js, hangingIndents). Widgets inside keep their own. */
+.markdo .cm-md-hang { padding-left: var(--hang); text-indent: calc(-1 * var(--hang)); }
+.markdo .cm-md-hang * { text-indent: 0; }
+.markdo .cm-md-bullet { display: inline-block; width: 1ch; color: var(--md-muted); }
+.markdo .cm-md-codeblock { padding-inline: 14px; background: var(--md-layer); font: 0.84375rem/1.55 var(--md-mono); }
+.markdo .cm-md-codeblock .cm-md-code { padding: 0; background: none; font: inherit; }
+.markdo .cm-md-table { font: 0.84375rem/1.55 var(--md-mono); }
+.markdo .cm-md-rule { display: inline-block; width: 100%; height: 0; vertical-align: middle; border-top: 1px solid var(--md-border); }
+
+/* What's rendered in place of its Markdown (equations, pictures, the
+   application's links): click it to change it. */
+.markdo .cm-md-render { cursor: text; }
+.markdo .cm-md-render img { max-width: 100%; height: auto; vertical-align: middle; border-radius: var(--md-radius-sm); }
+.markdo .cm-md-render .katex-display { margin: 0; }
+.markdo .cm-md-render-block { padding: 6px 0; text-align: center; overflow-x: auto; }
+/* Links in anything rendered (rendered pieces, table cells), which follow
+   on a click as links in the text do (links.js). */
+.markdo .cm-md-follows a { color: var(--md-accent); text-decoration: underline; text-underline-offset: 2px; cursor: text; }
+/* A link showing as one follows on a click (with a mouse; a touch screen
+   gets its card instead). */
+@media (pointer: fine) {
+  .markdo .cm-md-live, .markdo .cm-md-follows a { cursor: pointer; }
+}
+/* A touch screen's card for the link the cursor's in: where it goes, and
+   Open. */
+.markdo .cm-tooltip.cm-md-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(340px, calc(100vw - 32px));
+  margin-top: 4px;
+  padding: 6px 6px 6px 12px;
+  border: 1px solid var(--md-border);
+  border-radius: var(--md-radius);
+  background: var(--md-surface);
+  box-shadow: var(--md-shadow);
+  font-size: 0.875rem;
+}
+.markdo .cm-md-card-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--md-text-2); }
+.markdo .cm-md-card-open {
+  flex: none;
+  min-height: 36px;
+  padding: 0 14px;
+  border: none;
+  border-radius: var(--md-radius-sm);
+  background: var(--md-accent);
+  color: var(--md-on-accent);
+  font: inherit;
+  font-weight: 600;
+}
+/* An equation's Markdown, while the cursor's in it. */
+.markdo .cm-md-math { font: 0.9em var(--md-mono); color: var(--md-text-2); }
+/* A `[[wiki link]]` to a page that doesn't exist. */
+.markdo .cm-md-missing { color: var(--md-danger); text-decoration: underline dotted; text-underline-offset: 2px; }
+.markdo .cm-md-check { margin: 0 8px 0 0; vertical-align: -1px; accent-color: var(--md-accent); cursor: pointer; }
+.markdo .cm-md-done { color: var(--md-muted); text-decoration: line-through; }
+.markdo .cm-md-mermaid-source { margin: 0; text-align: left; font: 0.84375rem/1.55 var(--md-mono); }
+
+/* A table, as a grid (table.js): drawn like a rendered one, each cell its
+   text rendered until it's clicked into and its Markdown typed in; a +
+   down its right for a column and along its foot for a row, each row's
+   drag handle out in the margin, and each heading's ▾ for the table menu. */
+.markdo .cm-md-grid-wrap {
+  display: grid;
+  grid-template-columns: minmax(0, max-content) 22px;
+  grid-template-rows: auto 22px;
+  gap: 4px;
+  max-width: 100%;
+  padding: 4px 0;
+}
+/* Its own height, not the grid row's: WebKit leaves a horizontal scroll
+   bar out of the row, which then cut off the table's last row. */
+.markdo .cm-md-grid-scroll { align-self: start; min-width: 0; overflow-x: auto; margin-left: -24px; }
+/* As wide as its columns: what's past the editor's edge scrolls into view.
+   Each column is as wide as its text, between 8em and 24em. */
+.markdo .cm-md-grid { border-collapse: collapse; width: max-content; }
+.markdo .cm-md-grid :is(th, td).cm-md-grid-cell { position: relative; min-width: 8em; padding: 0; border: 1px solid var(--md-border-strong); vertical-align: top; text-align: left; }
+.markdo .cm-md-grid th.cm-md-grid-cell { background: var(--md-layer); font-weight: 600; }
+.markdo .cm-md-grid-text { max-width: 24em; min-height: calc(1.6em + 12px); padding: 6px 10px; outline: none; white-space: pre-wrap; overflow-wrap: anywhere; cursor: text; }
+.markdo .cm-md-grid th .cm-md-grid-text { padding-right: 30px; }
+/* Columns with widths (dragged, or the dashes under the header): the
+   header's cells set them, and nothing else holds them in. */
+.markdo .cm-md-grid-sized :is(th, td).cm-md-grid-cell { min-width: 0; max-width: none; }
+/* Never narrower than a word: a column dragged too narrow stops at it. */
+.markdo .cm-md-grid-sized .cm-md-grid-text { max-width: none; overflow-wrap: break-word; }
+.markdo .cm-md-grid-resize { position: absolute; top: 0; right: -4px; bottom: 0; z-index: 2; width: 7px; cursor: col-resize; touch-action: none; }
+.markdo .cm-md-grid-resize:hover, .markdo .cm-md-grid-resizing .cm-md-grid-resize:active { background: var(--md-accent); opacity: 0.5; }
+.markdo .cm-md-grid-resizing, .markdo .cm-md-grid-resizing * { cursor: col-resize; user-select: none; }
+.markdo .cm-md-grid-readonly .cm-md-grid-resize { display: none; }
+.markdo .cm-md-grid-editing { box-shadow: inset 0 0 0 2px var(--md-accent); }
+.markdo .cm-md-grid-editing .cm-md-grid-text { font: 0.95em/1.6 var(--md-mono); }
+.markdo .cm-md-grid-check { width: 16px; height: 16px; margin: calc(0.8em - 2px) 10px; accent-color: var(--md-accent); cursor: pointer; }
+.markdo .cm-md-grid-menu-button {
+  position: absolute;
+  top: 6px;
+  right: 5px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  border-radius: var(--md-radius-sm);
+  background: var(--md-layer);
+  color: var(--md-muted);
+  font-size: 0.75rem;
+  cursor: pointer;
+  opacity: 0;
+}
+.markdo .cm-md-grid th:hover .cm-md-grid-menu-button, .markdo .cm-md-grid th:focus-within .cm-md-grid-menu-button { opacity: 1; }
+.markdo .cm-md-grid-menu-button:hover { background: var(--md-layer-hover); color: var(--md-text); }
+.markdo .cm-md-grid .cm-md-grid-handle { width: 24px; min-width: 24px; padding: 0; border: none; background: none; vertical-align: middle; color: var(--md-placeholder); font-size: 0.6875rem; letter-spacing: -2px; text-align: center; cursor: grab; opacity: 0; user-select: none; touch-action: none; }
+.markdo .cm-md-grid-dragging, .markdo .cm-md-grid-dragging .cm-md-grid-handle { cursor: grabbing; }
+.markdo .cm-md-grid tr:hover .cm-md-grid-handle { opacity: 1; }
+.markdo .cm-md-grid-drop-above > td.cm-md-grid-cell { box-shadow: inset 0 2px 0 var(--md-accent); }
+.markdo .cm-md-grid-drop-below > td.cm-md-grid-cell { box-shadow: inset 0 -2px 0 var(--md-accent); }
+.markdo .cm-md-grid-add {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: none;
+  border-radius: var(--md-radius-sm);
+  background: none;
+  color: var(--md-placeholder);
+  font: inherit;
+  cursor: pointer;
+  opacity: 0;
+}
+.markdo .cm-md-grid-add-col { grid-column: 2; grid-row: 1; }
+.markdo .cm-md-grid-add-row { grid-column: 1; grid-row: 2; }
+.markdo .cm-md-grid-wrap:hover .cm-md-grid-add, .markdo .cm-md-grid-wrap:focus-within .cm-md-grid-add { opacity: 1; }
+.markdo .cm-md-grid-add:hover { background: var(--md-layer-hover); color: var(--md-text); }
+@media (hover: none) {
+  .markdo .cm-md-grid-menu-button, .markdo .cm-md-grid .cm-md-grid-handle, .markdo .cm-md-grid-add { opacity: 1; }
+}
+/* A document that can't be changed: no ways to change the grid. */
+.markdo .cm-md-grid-readonly :is(.cm-md-grid-add, .cm-md-grid-menu-button) { display: none; }
+.markdo .cm-md-grid-readonly .cm-md-grid .cm-md-grid-handle { visibility: hidden; }
+.markdo .cm-md-grid-readonly .cm-md-grid-text { cursor: default; }
+
+/* Other people's cursors (cursors.js): a bar in their colour (--md-who)
+   with a flag atop it, which hovered shows their label, and what they've
+   selected tinted. Only the flag takes the mouse, so the text around the
+   bar can still be clicked. */
+.markdo .md-cursor {
+  position: relative;
+  display: inline-block;
+  width: 0;
+  height: 1.2em;
+  margin: 0 -1px;
+  border-left: 2px solid var(--md-who);
+  vertical-align: text-bottom;
+  pointer-events: none;
+}
+.markdo .md-cursor-flag {
+  position: absolute;
+  left: -4px;
+  top: -4px;
+  width: 6px;
+  height: 6px;
+  border-radius: 1px;
+  background: var(--md-who);
+  pointer-events: auto;
+  cursor: default;
+}
+/* A larger target than it looks, so it's easy to land on. */
+.markdo .md-cursor-flag::before { content: ""; position: absolute; inset: -4px; }
+.markdo .md-cursor-label {
+  position: absolute;
+  left: -4px;
+  bottom: calc(100% + 4px);
+  z-index: 5;
+  padding: 1px 6px;
+  border-radius: var(--md-radius-xs);
+  background: var(--md-who);
+  color: #fff;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  white-space: nowrap;
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.markdo .md-cursor-flag:hover + .md-cursor-label { visibility: visible; opacity: 1; }
+.markdo .md-cursor-selection { background: color-mix(in srgb, var(--md-who) 22%, transparent); }
+
+/* -------------------------------------------------------------- menus */
+
+/* The table menu (table.js) and the editor's menus (menu.js: `/`
+   commands, emoji, the application's own, formatting): on the page itself,
+   by what they're for. */
+.cm-md-grid-menu, .md-menu {
+  position: fixed;
+  z-index: var(--md-z-float);
+  padding: 4px;
+  border: 1px solid var(--md-border);
+  border-radius: var(--md-radius);
+  background: var(--md-surface);
+  box-shadow: var(--md-shadow);
+  color: var(--md-text);
+  font-size: 0.875rem;
+}
+.cm-md-grid-menu { min-width: 180px; }
+.cm-md-grid-menu hr { height: 1px; margin: 4px -4px; border: none; background: var(--md-border); }
+.cm-md-grid-menu-item {
+  display: block;
+  width: 100%;
+  padding: 6px 8px;
+  border: none;
+  border-radius: var(--md-radius-sm);
+  background: none;
+  color: var(--md-text-2);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.cm-md-grid-menu-item:hover { background: var(--md-layer-hover); color: var(--md-text); }
+.cm-md-grid-menu-danger:hover { color: var(--md-danger); }
+.md-menu { width: 250px; max-width: 100%; max-height: 320px; overflow-y: auto; }
+.md-menu-title { margin: 4px 8px 6px; font-size: 0.6875rem; font-weight: 600; color: var(--md-muted); }
+/* A menu finding nothing, when it says so. */
+.md-menu-empty { margin: 2px 8px 6px; color: var(--md-placeholder); }
+.md-menu-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 6px 8px;
+  border: none;
+  border-radius: var(--md-radius-sm);
+  background: none;
+  color: var(--md-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.md-menu-item:hover, .md-menu-item-on { background: var(--md-layer-hover); }
+.md-menu-hint { flex: none; color: var(--md-muted); font: 0.71875rem/1.4 var(--md-mono); }
+/* An item with an emoji: the emoji, its name (cut short if long), its hint. */
+.md-emoji-label { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.md-emoji { flex: none; font-size: 1.125rem; line-height: 1; }
+.md-emoji-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.md-menu-item:has(.md-emoji-label) .md-menu-hint { overflow: hidden; text-overflow: ellipsis; max-width: 45%; }
+
+/* ----------------------------------------------------- code, diagrams */
+
+/* Code's highlighting (code.js), in the editor and on pages being read. */
+:is(.md-doc pre, .markdo .cm-md-codeblock) .tok-keyword { color: var(--md-code-keyword); }
+:is(.md-doc pre, .markdo .cm-md-codeblock) :is(.tok-string, .tok-string2, .tok-url) { color: var(--md-code-string); }
+:is(.md-doc pre, .markdo .cm-md-codeblock) .tok-comment { color: var(--md-code-comment); }
+:is(.md-doc pre, .markdo .cm-md-codeblock) :is(.tok-number, .tok-bool, .tok-atom, .tok-literal) { color: var(--md-code-number); }
+:is(.md-doc pre, .markdo .cm-md-codeblock) :is(.tok-definition, .tok-macroName, .tok-variableName2) { color: var(--md-code-function); }
+:is(.md-doc pre, .markdo .cm-md-codeblock) :is(.tok-typeName, .tok-className, .tok-namespace, .tok-heading) { color: var(--md-code-type); }
+:is(.md-doc pre, .markdo .cm-md-codeblock) .tok-inserted { color: var(--md-code-tag); }
+:is(.md-doc pre, .markdo .cm-md-codeblock) :is(.tok-deleted, .tok-invalid) { color: var(--md-code-deleted); }
+/* Mermaid diagrams (mermaid.js), in the theme's colours: the SVG's own
+   variables, set here. */
+.md-mermaid { margin: 0 0 12px; overflow-x: auto; text-align: center; }
+.md-mermaid svg {
+  max-width: 100%;
+  height: auto;
+  --fg: var(--md-text);
+  --line: var(--md-muted);
+  --accent: var(--md-text-2);
+  --border: var(--md-border-strong);
+}
+.md-mermaid-failed { font-size: 0.8125rem; color: var(--md-muted); text-align: left; }
+
+/* ------------------------------------------------- rendered Markdown */
+
+.md-doc { line-height: 1.6; color: var(--md-text); overflow-wrap: anywhere; }
+.md-doc > :first-child { margin-top: 0; }
+.md-doc > :last-child { margin-bottom: 0; }
+.md-doc p, .md-doc ul, .md-doc ol, .md-doc blockquote, .md-doc pre, .md-doc table { margin: 0 0 12px; }
+.md-doc h1, .md-doc h2, .md-doc h3, .md-doc h4 { margin: 24px 0 8px; line-height: 1.3; }
+.md-doc h1 { font-size: 1.75rem; }
+.md-doc h2 { font-size: 1.5rem; }
+.md-doc h3 { font-size: 1.375rem; }
+.md-doc h4 { font-size: 1.1rem; }
+.md-doc a { color: var(--md-accent); text-decoration: underline; text-underline-offset: 2px; }
+.md-doc ul, .md-doc ol { padding-left: 24px; }
+.md-doc li + li { margin-top: 2px; }
+/* Task lists: the checkbox stands in for the bullet, out where the bullet
+   goes, so wrapped text lines up under the text. */
+.md-doc li:has(> input[type="checkbox"]) { position: relative; list-style: none; }
+.md-doc li > input[type="checkbox"] { position: absolute; top: calc(0.8em - 7px); left: -22px; margin: 0; accent-color: var(--md-accent); }
+.md-doc blockquote { padding: 2px 0 2px 14px; border-left: 3px solid var(--md-border-strong); color: var(--md-text-2); }
+.md-doc code { padding: 1px 5px; border-radius: var(--md-radius-xs); background: var(--md-layer-hover); font: 0.88em/1.5 var(--md-mono); }
+.md-doc pre { padding: 12px 14px; border-radius: var(--md-radius-sm); background: var(--md-layer); border: 1px solid var(--md-border); overflow-x: auto; }
+.md-doc pre code { padding: 0; background: none; }
+.md-doc pre + .md-mermaid-failed { margin-top: -6px; }
+.md-doc hr { border: none; border-top: 1px solid var(--md-border); margin: 20px 0; }
+/* A picture with its size (`![name|800x600](…)`) keeps its shape when
+   narrowed. */
+.md-doc img { max-width: 100%; height: auto; border-radius: var(--md-radius-sm); }
+.md-doc table { border-collapse: collapse; display: block; overflow-x: auto; }
+/* Columns no narrower than 8em: a wide table scrolls sideways rather than
+   squeezing each column to a word or two. */
+.md-doc th, .md-doc td { min-width: 8em; border: 1px solid var(--md-border-strong); padding: 6px 10px; text-align: left; }
+.md-doc th { background: var(--md-layer); font-weight: 600; }
+/* A `[ ]` or `[x]` cell. */
+.md-doc .md-check { width: 16px; height: 16px; margin: 0; vertical-align: -3px; accent-color: var(--md-accent); }
+
+/* Equations, as KaTeX sets them (math.js, which brings KaTeX's own CSS). */
+.md-doc .katex-display { margin: 12px 0; overflow-x: auto; overflow-y: hidden; padding: 2px 0; }
+/* And as MathML, laid out by the browser: what shows until KaTeX has them,
+   and where it can't read one. The table rules follow pulldown-latex's
+   styles.css (MIT). */
+:is(.md-doc, .markdo) math { font-family: "Latin Modern Math", "STIX Two Math", "Cambria Math", math; font-size: 1.2em; }
+.md-doc math[display="block"] { margin: 12px 0; overflow-x: auto; overflow-y: hidden; padding: 2px 0; }
+:is(.md-doc, .markdo) mtext { font-family: inherit; }
+:is(.md-doc, .markdo) mtd { padding-left: 0; padding-right: 0; }
+:is(.md-doc, .markdo) mo.small { font-size: 70%; }
+:is(.md-doc, .markdo) mtable { border-color: currentColor; border-spacing: 0; border-collapse: collapse; }
+:is(.md-doc, .markdo) :is(mtable.menv-alignlike > mtr > mtd:nth-child(odd), mtable.menv-cells-right > mtr > mtd, mtable.menv-multline > mtr > mtd:last-child, mtd.cell-right) { text-align: right; text-align: -webkit-right; text-align: -moz-right; }
+:is(.md-doc, .markdo) :is(mtable.menv-alignlike > mtr > mtd:nth-child(even), mtable.menv-cells-left > mtr > mtd, mtable.menv-multline > mtr > mtd:first-child, mtd.cell-left) { text-align: left; }
+:is(.md-doc, .markdo) mtable.menv-multline > mtr > mtd { width: 100%; }
+:is(.md-doc, .markdo) mtable.menv-align > mtr > mtd:nth-child(2n + 3) { padding-left: 1em; }
+:is(.md-doc, .markdo) mtable.menv-cases > mtr > mtd:first-child { padding-right: 1em; }
+:is(.md-doc, .markdo) mtable.menv-arraylike > mtr > mtd { padding-left: 0.4em; padding-right: 0.4em; }
+:is(.md-doc, .markdo) mtable.menv-matrix > mtr > mtd:first-child { padding-left: 0; }
+:is(.md-doc, .markdo) mtable.menv-matrix > mtr > mtd:last-child { padding-right: 0; }
+:is(.md-doc, .markdo) mtd.menv-left-solid { border-left: 0.06em solid; }
+:is(.md-doc, .markdo) mtd.menv-right-solid { border-right: 0.06em solid; }
+:is(.md-doc, .markdo) mtd.menv-left-dashed { border-left: 0.06em dashed; }
+:is(.md-doc, .markdo) mtd.menv-right-dashed { border-right: 0.06em dashed; }
+:is(.md-doc, .markdo) mtr.menv-hline { border-top: 0.06em solid; }
+:is(.md-doc, .markdo) mtr.menv-hdashline { border-top: 0.06em dashed; }
+/* An equation that isn't LaTeX: its source, marked. */
+:is(.md-doc, .markdo) .md-math-error { color: var(--md-danger); text-decoration: wavy underline; text-underline-offset: 3px; }
+:is(.md-doc, .markdo) .md-math-error-block { display: block; width: fit-content; margin: 12px 0; }
+
+/* The application's own links (`Resolver`): to the target, with a faint
+   box so they read as more than a web link; unavailable, greyed and
+   dotted; not looked up yet, quiet. */
+:is(.md-doc, .markdo) .md-resolved {
+  text-decoration: none;
+  padding: 0 3px;
+  border-radius: var(--md-radius-xs);
+  background: color-mix(in srgb, var(--md-accent) 9%, transparent);
+}
+:is(.md-doc, .markdo) .md-resolved:hover { text-decoration: underline; text-underline-offset: 2px; }
+:is(.md-doc, .markdo) .md-unavailable { color: var(--md-placeholder); text-decoration: underline dotted; text-underline-offset: 2px; }
+:is(.md-doc, .markdo) .md-unavailable[title] { cursor: help; }
+:is(.md-doc, .markdo) .md-pending { color: var(--md-muted); }
+/* A `[[wiki link]]` to a page that doesn't exist. */
+.md-doc .md-wiki-missing { color: var(--md-danger); text-decoration: underline dotted; text-underline-offset: 2px; }

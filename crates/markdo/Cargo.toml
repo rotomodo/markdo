@@ -1,7 +1,7 @@
 [package]
 name = "markdo"
 version = "0.1.0"
-description = "Safe Markdown to HTML, and the table and prerender logic of a live-preview Markdown editor"
+description = "Safe Markdown to HTML, and a live-preview Markdown editor for web pages driven from Rust and wasm"
 readme = "../../README.md"
 keywords = ["markdown", "commonmark", "html", "editor", "sanitize"]
 categories = ["text-processing", "web-programming"]
@@ -14,10 +14,21 @@ default = ["mathml"]
 # Equations as MathML. Without it they stay LaTeX in a `span.md-math`, for
 # a script such as KaTeX to typeset; the wasm is about a third the size.
 mathml = ["dep:pulldown-latex"]
+# The editor's menus (`menu`): `/` commands, emoji, formatting.
+menus = ["dep:emojis"]
+# The editor's script, styles and fonts, for a server to serve (`assets`).
+assets = []
+# The editor in a web page, driven from Rust compiled to wasm (`editor`).
+editor = ["menus", "dep:wasm-bindgen", "dep:wasm-bindgen-futures", "dep:js-sys", "dep:web-sys"]
 
 [dependencies]
 pulldown-cmark = { version = "0.13", default-features = false, features = ["html"] }
 pulldown-latex = { version = "0.8", optional = true }
+emojis = { version = "0.9", optional = true }
+js-sys = { version = "0.3.77", optional = true }
+wasm-bindgen = { version = "0.2.100", optional = true }
+wasm-bindgen-futures = { version = "0.4.50", optional = true }
+web-sys = { version = "0.3.77", optional = true, features = ["Element"] }
 
 [lints]
 workspace = true

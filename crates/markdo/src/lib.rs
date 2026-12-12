@@ -1,6 +1,6 @@
 //! Markdown for documents anyone can write and everyone reads: rendered as
-//! HTML that's safe to put in a page, and the Rust half of a live-preview
-//! Markdown editor (its tables, and its first view rendered ahead of time).
+//! HTML that's safe to put in a page, and a live-preview Markdown editor
+//! for web pages, driven from Rust compiled to wasm.
 //!
 //! ```
 //! let html = markdo::to_html("# Plan\n\n- [x] **ship** it <script>");
@@ -19,6 +19,12 @@
 //! - [`Renderer::prerender`]: a document as the editor draws it, for the
 //!   server to send before the editor loads.
 //! - [`headings`]: a table of contents.
+//! - `menu` (the `menus` feature): what the editor's `/`, `:` and
+//!   formatting menus list, and what choosing does.
+//! - `editor` (the `editor` feature): the editor, mounted in a page and
+//!   worked from Rust.
+//! - `assets` (the `assets` feature): the editor's script, styles and
+//!   fonts, for a server to serve.
 //!
 //! # Safety of the HTML
 //!
@@ -32,13 +38,22 @@
 //!
 //! - `mathml` (default): equations as MathML. Without it they stay LaTeX
 //!   for a script such as KaTeX to typeset ([`math`]).
+//! - `menus`: the `menu` module.
+//! - `editor`: the `editor` module (and `menus`).
+//! - `assets`: the `assets` module.
 
 #![forbid(unsafe_code)]
 
+#[cfg(feature = "assets")]
+pub mod assets;
+#[cfg(feature = "editor")]
+pub mod editor;
 mod embed;
 mod escape;
 mod headings;
 pub mod math;
+#[cfg(feature = "menus")]
+pub mod menu;
 pub mod picture;
 pub mod prerender;
 mod render;

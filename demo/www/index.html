@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>markdo demo</title>
+    <style>
+      :root { color-scheme: light dark; font-family: system-ui, sans-serif; }
+      body { margin: 0; background: var(--md-bg); color: var(--md-text); }
+      main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 24rem); gap: 32px; max-width: 72rem; margin: 0 auto; padding: 32px; }
+      #text { margin: 0; padding: 12px; border: 1px solid var(--md-border); border-radius: 8px; background: var(--md-layer); font: 12px/1.5 ui-monospace, monospace; white-space: pre-wrap; }
+      @media (max-width: 800px) { main { grid-template-columns: 1fr; } }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div id="editor"></div>
+      <pre id="text"></pre>
+    </main>
+    <script type="module">
+      import init, { start } from "./pkg/markdo_demo.js";
+      await init();
+      await start("./markdo/");
+    </script>
+  </body>
+</html>

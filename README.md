@@ -1,8 +1,8 @@
 # markdo
 
 Markdown for documents anyone can write and everyone reads: rendered as HTML
-that's safe to put in a page, plus the Rust half of a live-preview
-(Obsidian-style) Markdown editor.
+that's safe to put in a page, and a live-preview (Obsidian-style) Markdown
+editor for web pages, driven from Rust compiled to wasm.
 
 ```rust
 let html = markdo::to_html("# Plan\n\n- [x] **ship** it <script>");
@@ -49,20 +49,87 @@ let html = Renderer::new().resolver(&Notes).autolink(true).to_html("See [](note:
 assert!(html.contains(r#"<a class="md-resolved" href="/notes/7">Note 7</a>"#));
 ```
 
+- **The editor.** A live-preview Markdown editor (CodeMirror 6, Obsidian
+  style): the text stays Markdown, shown styled as it's typed, its marks
+  hidden except where the cursor is. Tables are grids, equations are set
+  by KaTeX, code is highlighted and Mermaid diagrams are drawn. It has `/`
+  commands, emoji after `:`, formatting on right-click and shortcuts, and
+  menus your application fills itself (things to link to, templates). It's
+  driven from Rust compiled to wasm (`editor::Bundle`), and its script calls
+  back into that Rust in the same frame to render your links and change
+  tables.
+
 ## Features
 
 - `mathml` (default): equations as MathML. Without it they stay LaTeX in a
   `span.md-math` for a script such as KaTeX to typeset, and a wasm build is
   about a third the size.
+- `menus`: the editor's menus as plain Rust (`menu`): what `/`, `:` and
+  right-click list, and what choosing does to the text.
+- `editor`: the editor in a web page, mounted and worked from Rust compiled
+  to wasm (`editor`). Needs wasm-bindgen's `web` or `bundler` target.
+- `assets`: the editor's script, its chunks, KaTeX's fonts and `markdo.css`
+  compiled into the crate (`assets`), for a Rust server to serve.
 
 The crate compiles to `wasm32-unknown-unknown`.
 
-## Status
+## The editor
 
-The renderer, tables and prerender are here. The editor itself (CodeMirror 6
-with live preview, and a Rust API for mounting it from a wasm frontend) is
-next.
+Serve markdo's assets (`crates/markdo/assets/`, or the `assets` feature's
+`markdo::assets::get` from your server) at an address of your choosing,
+then, in your wasm:
+
+```rust,ignore
+use markdo::editor::{Bundle, Options};
+
+let bundle = Bundle::load("/markdo/").await?;
+bundle.preload(); // KaTeX, the diagram drawer, code languages
+let editor = bundle.mount(
+    &element,
+    Options::new()
+        .text(saved)
+        .resolver(MyLinks) // a markdo::Resolver
+        .lookups(MyMenus) // an editor::Lookups
+        .on_change(|changes| send(changes)),
+);
+editor.handle().apply_changes(&theirs);
+```
+
+- The text goes out as changes (`editor::Change`, UTF-16 offsets) a moment
+  after typing pauses, and comes in the same way, or whole with
+  `set_text`. Editing together, such as merging people's changes, is your
+  application's job. The editor draws other people's cursors
+  (`set_cursors`).
+- A server can send the document prerendered (`Renderer::prerender`) in the
+  element the editor mounts in. The editor then takes its place without
+  anything moving.
+- `markdo.css` styles the editor, its menus, and rendered Markdown in an
+  element with the class `md-doc`. The editor's script adds it to the page.
+  Theme it with the `--md-*` variables at its top. Their defaults follow
+  `color-scheme`.
+- `Bundle::watch_rendered` highlights code, draws diagrams and typesets
+  equations in rendered Markdown wherever it appears in the page.
+
+`demo/` is a page that puts it all together: run `demo/build.sh serve` and
+open <http://localhost:8000>.
+
+## Building the assets
+
+The editor's JavaScript is in `js/src/`. It's bundled into
+`crates/markdo/assets/`, which is committed, so building the crate needs no
+Node:
+
+    cd js && npm ci && npm run build
+
+Run that after changing `js/src/` or a package. It also writes
+`assets/manifest.rs` (the `assets` feature's list) and
+`assets/LICENSES.txt`. The script and the Rust must change together: the
+editor calls `editor.rs`, and `Renderer::prerender` must draw what the
+editor draws.
 
 ## License
 
-Apache-2.0
+Apache-2.0. The assets bundle third-party packages under their own
+licences: CodeMirror, Lezer, KaTeX, beautiful-mermaid and others (MIT),
+ELK (EPL-2.0) in the diagram drawer's chunk, and `entities`
+(BSD-2-Clause). See `crates/markdo/assets/LICENSES.txt`.

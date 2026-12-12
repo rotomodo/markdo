@@ -1,6 +1,7 @@
 [workspace]
 resolver = "3"
-members = ["crates/markdo"]
+members = ["crates/markdo", "demo"]
+default-members = ["crates/markdo"]
 
 [workspace.package]
 edition = "2024"
