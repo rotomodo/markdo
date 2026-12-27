@@ -71,6 +71,7 @@ editor.handle().apply_changes(&theirs);
 - **SSR hydration.** If the mount container already holds HTML from `Renderer::prerender`, the editor mounts over it without layout shift.
 - **Styling.** `markdo.css` styles both the editor and rendered `.md-doc` containers, and is injected automatically by the editor bundle. Override the `--md-*` CSS custom properties at the top of the stylesheet to theme it; defaults follow `color-scheme`.
 - **Static rendered HTML.** Call `Bundle::watch_rendered` to apply syntax highlighting, Mermaid rendering, and KaTeX typesetting to static rendered Markdown on the page.
+- **HTML blocks.** On static rendered Markdown, a ```` ```html ```` fragment is drawn in a sandboxed frame that runs no scripts and loads nothing, with a Source toggle. A whole document shows as code with a Preview button. While text is streaming in, set `data-md-writing` on its container to draw blocks only once it is removed. The live-preview editor still shows these blocks as code.
 
 See `demo/` for a complete example: run `demo/build.sh serve` and open <http://localhost:8000>.
 

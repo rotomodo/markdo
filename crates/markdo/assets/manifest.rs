@@ -3,7 +3,7 @@
 /// Every file, by path.
 pub(crate) const FILES: &[Asset] = &[
     Asset { path: "LICENSES.txt", bytes: include_bytes!("LICENSES.txt"), content_type: "text/plain; charset=utf-8", immutable: false },
-    Asset { path: "chunks/chunk-A4SO5L2W.js", bytes: include_bytes!("chunks/chunk-A4SO5L2W.js"), content_type: "text/javascript", immutable: true },
+    Asset { path: "chunks/chunk-GPAGJR3N.js", bytes: include_bytes!("chunks/chunk-GPAGJR3N.js"), content_type: "text/javascript", immutable: true },
     Asset { path: "chunks/chunk-HDI6MCGV.js", bytes: include_bytes!("chunks/chunk-HDI6MCGV.js"), content_type: "text/javascript", immutable: true },
     Asset { path: "chunks/chunk-PHKIAKHS.js", bytes: include_bytes!("chunks/chunk-PHKIAKHS.js"), content_type: "text/javascript", immutable: true },
     Asset { path: "chunks/chunk-S6BMAXLK.js", bytes: include_bytes!("chunks/chunk-S6BMAXLK.js"), content_type: "text/javascript", immutable: true },
@@ -25,6 +25,7 @@ pub(crate) const FILES: &[Asset] = &[
     Asset { path: "chunks/go-RAP3YOUB.js", bytes: include_bytes!("chunks/go-RAP3YOUB.js"), content_type: "text/javascript", immutable: true },
     Asset { path: "chunks/groovy-BXUNS34J.js", bytes: include_bytes!("chunks/groovy-BXUNS34J.js"), content_type: "text/javascript", immutable: true },
     Asset { path: "chunks/haskell-AFLDRESZ.js", bytes: include_bytes!("chunks/haskell-AFLDRESZ.js"), content_type: "text/javascript", immutable: true },
+    Asset { path: "chunks/html-DKBKBZKM.js", bytes: include_bytes!("chunks/html-DKBKBZKM.js"), content_type: "text/javascript", immutable: true },
     Asset { path: "chunks/http-Q2DCYTYD.js", bytes: include_bytes!("chunks/http-Q2DCYTYD.js"), content_type: "text/javascript", immutable: true },
     Asset { path: "chunks/javascript-ZY4LPFVP.js", bytes: include_bytes!("chunks/javascript-ZY4LPFVP.js"), content_type: "text/javascript", immutable: true },
     Asset { path: "chunks/julia-B3ZEQQP7.js", bytes: include_bytes!("chunks/julia-B3ZEQQP7.js"), content_type: "text/javascript", immutable: true },
@@ -83,4 +84,4 @@ pub(crate) const FILES: &[Asset] = &[
 ];
 
 /// What the editor needs before it draws.
-const PRELOAD_FILES: &[&str] = &["chunks/chunk-A4SO5L2W.js", "chunks/chunk-HDI6MCGV.js", "chunks/chunk-PHKIAKHS.js", "chunks/math-7GJ3FHNK.js", "editor.js", "markdo.css"];
+const PRELOAD_FILES: &[&str] = &["chunks/chunk-GPAGJR3N.js", "chunks/chunk-HDI6MCGV.js", "chunks/chunk-PHKIAKHS.js", "chunks/math-7GJ3FHNK.js", "editor.js", "markdo.css"];

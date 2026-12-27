@@ -350,6 +350,12 @@
   --border: var(--md-border-strong);
 }
 .md-mermaid-failed { font-size: 0.8125rem; color: var(--md-muted); text-align: left; }
+/* ```html blocks (html.js). */
+.md-html { display: flex; flex-direction: column; margin: 0 0 12px; }
+.md-html > button { align-self: flex-end; border: 0; background: none; color: var(--md-muted); font: inherit; font-size: 0.8125rem; cursor: pointer; }
+.md-html > iframe { width: 100%; max-height: 70vh; border: 0; }
+.md-html > [hidden] { display: none; }
+.md-html > pre { margin: 0; }
 
 /* ------------------------------------------------- rendered Markdown */
 

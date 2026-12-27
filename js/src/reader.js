@@ -1,6 +1,7 @@
 // Rendered Markdown being read (markdo's HTML, in an element with the
 // class `md-doc`): code blocks highlighted like the editor highlights them
-// (code.js), Mermaid diagrams drawn (mermaid.js), and equations set by
+// (code.js), Mermaid diagrams drawn (mermaid.js), ```html blocks drawn
+// (html.js), and equations set by
 // KaTeX (typeset.js). Call `watch()` once; from then on they're done as
 // they appear, wherever rendered Markdown shows. Each language, the
 // diagram drawer and KaTeX are only fetched once a page has one.
@@ -17,6 +18,8 @@ let codeModule = null;
 let mermaid = null;
 const loadCode = () => (codeModule ||= import("./code.js"));
 const loadMermaid = () => (mermaid ||= import("./mermaid.js"));
+let htmlModule = null;
+const loadHtml = () => (htmlModule ||= import("./html.js"));
 
 function languageOf(code) {
   for (const cls of code.classList) if (cls.startsWith("language-")) return cls.slice("language-".length);
@@ -45,12 +48,22 @@ async function drawDiagram(code) {
 
 function doBlocks(root) {
   for (const code of root.querySelectorAll(BLOCKS)) {
-    code.setAttribute("data-md-code", "");
     const lang = languageOf(code);
+    const kind = lang.toLowerCase();
+    // Still being written: drawn once it's whole, not at every change.
+    if (kind === "html" && code.closest("[data-md-writing]")) continue;
+    code.setAttribute("data-md-code", "");
+    const highlight = () => loadCode().then((mod) => mod.highlightElement(code, lang));
     const job =
-      lang.toLowerCase() === "mermaid"
+      kind === "mermaid"
         ? drawDiagram(code)
-        : loadCode().then((mod) => mod.highlightElement(code, lang));
+        : kind === "html"
+          ? loadHtml().then((mod) => {
+              if (!code.isConnected) return;
+              mod.drawHtml(code);
+              return highlight();
+            })
+          : highlight();
     job.catch(() => {});
   }
 }
@@ -72,10 +85,12 @@ export function watch({ styles = true } = {}) {
   new MutationObserver((records) => {
     if (queued) return;
     // The editors' own changes are theirs (they highlight their own code).
-    const outside = records.some((r) => r.addedNodes.length && !r.target.closest?.(".cm-editor"));
+    const outside = records.some(
+      (r) => (r.type === "attributes" || r.addedNodes.length) && !r.target.closest?.(".cm-editor"),
+    );
     if (!outside) return;
     queued = true;
     requestAnimationFrame(run);
-  }).observe(document.body, { childList: true, subtree: true });
+  }).observe(document.body, { childList: true, subtree: true, attributeFilter: ["data-md-writing"] });
   run();
 }
